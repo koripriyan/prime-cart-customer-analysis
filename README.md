@@ -70,3 +70,6 @@ The dashboard helps analyze:
 
 ## 9. Project Outcome
 Developed an interactive Power BI dashboard to analyze customer shopping sessions, measure conversion performance, and explore purchasing patterns.
+
+## 10. Dashboard Preview
+(Prime_Cart_Dashboard.png)
