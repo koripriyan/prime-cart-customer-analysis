@@ -1,0 +1,34 @@
+1. Create Total Sessions
+
+Total Sessions = 
+COUNTROWS('prime_cart_sessions')
+
+2. Create Successful Purchases
+
+Successful Purchases = 
+CALCULATE(
+    COUNTROWS(Prime_Cart_Sessions),
+    Prime_Cart_Sessions[Drop_off_Stage] = "Success"
+) 
+
+3.Create Total Revenue
+
+Total Revenue = 
+CALCULATE(
+    SUM(Prime_Cart_Sessions[Total_Cart_Value]),
+    Prime_Cart_Sessions[Drop_off_Stage] = "Success"
+)
+
+4.Create Conversion Rate
+
+Conversion Rate =
+DIVIDE(
+    [Successful Purchases],
+    [Total Sessions],
+    0
+)
+
+5. Create Abandonment Rate
+
+Abandonment Rate =
+1 - [Conversion Rate]
