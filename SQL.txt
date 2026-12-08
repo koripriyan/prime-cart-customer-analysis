@@ -1,0 +1,452 @@
+Amazon Prime Cart Abandonment – SQL Queries
+Database: PrimeCartAnalysis
+
+Final analysis table: dbo.Prime_Cart_Sessions_Fixed
+
+Total records: 985
+
+1. Overall performance – Conversion and abandonment rate
+Purpose: Calculate total sessions, successful sessions, 
+abandoned sessions, conversion rate and abandonment rate.
+
+SELECT
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage = 'Success'
+        THEN 1 ELSE 0
+    END) AS Successful_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage <> 'Success'
+        THEN 1 ELSE 0
+    END) AS Abandoned_Sessions,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage = 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Conversion_Rate,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage <> 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Abandonment_Rate
+
+FROM dbo.Prime_Cart_Sessions_Fixed;
+
+SQL concepts: COUNT(), SUM(), CASE WHEN, CAST().
+
+
+2. Drop-off stage distribution
+
+Purpose: Identify the stages where customers leave without completing a purchase.
+
+SELECT
+    Drop_off_Stage,
+    COUNT(*) AS Total_Sessions,
+
+    CAST(
+        COUNT(*) * 100.0 /
+        (SELECT COUNT(*)
+         FROM dbo.Prime_Cart_Sessions_Fixed)
+        AS DECIMAL(10,2)
+    ) AS Percentage
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+GROUP BY Drop_off_Stage
+ORDER BY Total_Sessions DESC;
+
+3. Prime vs Non-Prime conversion analysis
+Purpose: Compare successful and unsuccessful sessions between Prime and Non-Prime customers.
+
+SELECT
+    Prime_Member_Status,
+
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage = 'Success'
+        THEN 1 ELSE 0
+    END) AS Successful_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage <> 'Success'
+        THEN 1 ELSE 0
+    END) AS Abandoned_Sessions,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage = 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Conversion_Rate
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+GROUP BY Prime_Member_Status
+ORDER BY Conversion_Rate DESC;
+
+4. Device-wise conversion analysis
+Purpose: Identify which devices have the highest conversion rates.
+
+SELECT
+    Device_Type,
+
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage = 'Success'
+        THEN 1 ELSE 0
+    END) AS Successful_Sessions,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage = 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Conversion_Rate
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+GROUP BY Device_Type
+ORDER BY Conversion_Rate DESC;
+
+5. Traffic source performance
+Purpose: Find which marketing channels bring successful sessions.
+
+SELECT
+    Traffic_Source,
+
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage = 'Success'
+        THEN 1 ELSE 0
+    END) AS Successful_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage <> 'Success'
+        THEN 1 ELSE 0
+    END) AS Abandoned_Sessions,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage = 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Conversion_Rate
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+GROUP BY Traffic_Source
+ORDER BY Conversion_Rate DESC;
+
+6. Successful session cart value analysis
+
+Purpose: Calculate total cart value, average cart value and 
+highest cart value for successful sessions.
+
+SELECT
+    COUNT(*) AS Successful_Sessions,
+
+    COUNT(Total_Cart_Value_Clean)
+        AS Sessions_With_Valid_Cart_Value,
+
+    CAST(
+        SUM(Total_Cart_Value_Clean)
+        AS DECIMAL(15,2)
+    ) AS Total_Cart_Revenue,
+
+    CAST(
+        AVG(Total_Cart_Value_Clean)
+        AS DECIMAL(12,2)
+    ) AS Average_Cart_Value,
+
+    MAX(Total_Cart_Value_Clean)
+        AS Highest_Cart_Value
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+WHERE Drop_off_Stage = 'Success';
+
+7. Daily conversion trend
+Purpose: Calculate daily sessions, successful sessions and conversion rate.
+
+SELECT
+    Session_Date,
+
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage = 'Success'
+        THEN 1 ELSE 0
+    END) AS Successful_Sessions,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage = 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Conversion_Rate
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+GROUP BY Session_Date
+ORDER BY Session_Date;
+
+8. Average session duration and cart items by stage
+Purpose: Understand customer behaviour at each drop-off stage.
+
+SELECT
+    Drop_off_Stage,
+
+    COUNT(*) AS Total_Sessions,
+
+    CAST(
+        AVG(Session_Duration_Mins)
+        AS DECIMAL(10,2)
+    ) AS Average_Duration,
+
+    CAST(
+        AVG(Items_in_Cart * 1.0)
+        AS DECIMAL(10,2)
+    ) AS Average_Items_In_Cart
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+GROUP BY Drop_off_Stage
+ORDER BY Average_Duration DESC;
+
+9. Prime vs Non-Prime cart value comparison
+Purpose: Compare average cart value and total cart value between membership groups.
+
+SELECT
+    Prime_Member_Status,
+
+    COUNT(*) AS Total_Sessions,
+
+    COUNT(Total_Cart_Value_Clean)
+        AS Valid_Cart_Values,
+
+    CAST(
+        AVG(Total_Cart_Value_Clean)
+        AS DECIMAL(12,2)
+    ) AS Average_Cart_Value,
+
+    CAST(
+        SUM(Total_Cart_Value_Clean)
+        AS DECIMAL(15,2)
+    ) AS Total_Cart_Value
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+WHERE Drop_off_Stage = 'Success'
+GROUP BY Prime_Member_Status
+ORDER BY Average_Cart_Value DESC;
+
+10. Cart value by traffic source
+Purpose: Identify which traffic source brings higher-value successful sessions.
+
+SELECT
+    Traffic_Source,
+
+    COUNT(*) AS Successful_Sessions,
+
+    COUNT(Total_Cart_Value_Clean)
+        AS Valid_Cart_Values,
+
+    CAST(
+        AVG(Total_Cart_Value_Clean)
+        AS DECIMAL(12,2)
+    ) AS Average_Cart_Value,
+
+    CAST(
+        SUM(Total_Cart_Value_Clean)
+        AS DECIMAL(15,2)
+    ) AS Total_Cart_Value
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+WHERE Drop_off_Stage = 'Success'
+GROUP BY Traffic_Source
+ORDER BY Average_Cart_Value DESC;
+
+11. Cart value by device type
+Purpose: Compare successful cart values across devices.
+
+SELECT
+    Device_Type,
+
+    COUNT(*) AS Successful_Sessions,
+
+    COUNT(Total_Cart_Value_Clean)
+        AS Valid_Cart_Values,
+
+    CAST(
+        AVG(Total_Cart_Value_Clean)
+        AS DECIMAL(12,2)
+    ) AS Average_Cart_Value,
+
+    CAST(
+        SUM(Total_Cart_Value_Clean)
+        AS DECIMAL(15,2)
+    ) AS Total_Cart_Value
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+WHERE Drop_off_Stage = 'Success'
+GROUP BY Device_Type
+ORDER BY Average_Cart_Value DESC;
+
+12. Large carts and long sessions by stage
+Purpose: Analyse unusual session behaviour using the flags created during Python cleaning.
+
+SELECT
+    Drop_off_Stage,
+
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Large_Cart_Flag = 1
+        THEN 1 ELSE 0
+    END) AS Large_Cart_Sessions,
+
+    SUM(CASE
+        WHEN Long_Session_Flag = 1
+        THEN 1 ELSE 0
+    END) AS Long_Session_Count,
+
+    CAST(
+        AVG(Items_in_Cart * 1.0)
+        AS DECIMAL(10,2)
+    ) AS Average_Items_In_Cart,
+
+    CAST(
+        AVG(Session_Duration_Mins)
+        AS DECIMAL(10,2)
+    ) AS Average_Session_Duration
+
+FROM dbo.Prime_Cart_Sessions_Fixed
+GROUP BY Drop_off_Stage
+ORDER BY Total_Sessions DESC;
+
+13. Data quality and outlier validation
+Purpose: Check negative values, missing values, large carts, 
+long sessions and extreme cart values.
+
+
+SELECT
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Negative_Cart_Value_Flag = 1
+        THEN 1 ELSE 0
+    END) AS Negative_Value_Count,
+
+    SUM(CASE
+        WHEN Cart_Value_Missing = 1
+        THEN 1 ELSE 0
+    END) AS Missing_Value_Count,
+
+    SUM(CASE
+        WHEN Large_Cart_Flag = 1
+        THEN 1 ELSE 0
+    END) AS Large_Cart_Count,
+
+    SUM(CASE
+        WHEN Long_Session_Flag = 1
+        THEN 1 ELSE 0
+    END) AS Long_Session_Count,
+
+    MAX(Total_Cart_Value_Clean)
+        AS Highest_Cart_Value,
+
+    MIN(Total_Cart_Value_Clean)
+        AS Lowest_Cart_Value
+
+FROM dbo.Prime_Cart_Sessions_Fixed;
+
+14. Consolidated monthly KPI query
+Purpose: Generate the main KPIs for the Power BI dashboard.
+
+SELECT
+    COUNT(*) AS Total_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage = 'Success'
+        THEN 1 ELSE 0
+    END) AS Successful_Sessions,
+
+    SUM(CASE
+        WHEN Drop_off_Stage <> 'Success'
+        THEN 1 ELSE 0
+    END) AS Abandoned_Sessions,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage = 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Conversion_Rate,
+
+    CAST(
+        100.0 * SUM(CASE
+            WHEN Drop_off_Stage <> 'Success'
+            THEN 1 ELSE 0
+        END) / COUNT(*) AS DECIMAL(10,2)
+    ) AS Abandonment_Rate,
+
+    COUNT(Total_Cart_Value_Clean)
+        AS Valid_Cart_Values,
+
+    CAST(
+        SUM(CASE
+            WHEN Drop_off_Stage = 'Success'
+            THEN Total_Cart_Value_Clean
+            ELSE 0
+        END) AS DECIMAL(15,2)
+    ) AS Successful_Cart_Value
+
+FROM dbo.Prime_Cart_Sessions_Fixed;
+
+
+SELECT
+    COUNT(*) AS Total_Sessions,
+    COUNT(Total_Cart_Value) AS Non_Null_Values,
+    SUM(Total_Cart_Value) AS Original_Revenue,
+    MIN(Total_Cart_Value) AS Minimum_Cart_Value,
+    MAX(Total_Cart_Value) AS Maximum_Cart_Value,
+
+    SUM(CASE
+        WHEN Total_Cart_Value < 0 THEN 1
+        ELSE 0
+    END) AS Negative_Values,
+
+    SUM(CASE
+        WHEN Total_Cart_Value > 1000 THEN 1
+        ELSE 0
+    END) AS Values_Above_1000
+
+FROM Prime_Cart_Sessions_Fixed;
+
+
+
+SELECT
+    Session_Date,
+    Prime_Member_Status,
+    Device_Type,
+    Total_Cart_Value,
+    Drop_off_Stage
+FROM Prime_Cart_Sessions_Fixed
+WHERE Total_Cart_Value < 0
+   OR Total_Cart_Value > 1000
+ORDER BY Total_Cart_Value;
+
+
+SELECT
+    COUNT(*) AS Successful_Sessions,
+    SUM(Total_Cart_Value) AS Successful_Revenue,
+    AVG(Total_Cart_Value) AS Average_Cart_Value,
+    MIN(Total_Cart_Value) AS Minimum_Cart_Value,
+    MAX(Total_Cart_Value) AS Maximum_Cart_Value
+FROM Prime_Cart_Sessions_Fixed
+WHERE Drop_off_Stage = 'Success';
+
+
+
+
